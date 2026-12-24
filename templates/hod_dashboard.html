@@ -1,0 +1,310 @@
+{% extends "base.html" %}
+{% block title %}HOD Dashboard | Academic Reminder{% endblock %}
+
+{% block page_header %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h2 class="h4 fw-bold mb-1">
+      HOD Department Dashboard
+      {% if department %}
+        <span class="badge bg-info-subtle text-info ms-1">{{ department.name }} ({{ department.code }})</span>
+      {% endif %}
+    </h2>
+    <p class="text-muted small mb-0">
+      Department-scoped monitoring of staff, students, sections, assignments, and submission performance.
+    </p>
+  </div>
+  <div class="d-flex flex-wrap gap-2 align-items-center">
+    <form method="GET" action="{{ url_for('hod.dashboard') }}" class="d-flex gap-2 align-items-center">
+      <input type="hidden" name="role" value="{{ role_filter }}" />
+      <input type="hidden" name="q" value="{{ search }}" />
+      <label for="hodRangeFilter" class="small text-muted mb-0">Timeframe:</label>
+      <select id="hodRangeFilter" name="range" class="form-select form-select-sm" onchange="this.form.submit()">
+        <option value="all" {% if date_range == 'all' %}selected{% endif %}>All Time</option>
+        <option value="7d" {% if date_range == '7d' %}selected{% endif %}>Last 7 Days</option>
+        <option value="30d" {% if date_range == '30d' %}selected{% endif %}>Last 30 Days</option>
+        <option value="90d" {% if date_range == '90d' %}selected{% endif %}>Last 90 Days</option>
+      </select>
+    </form>
+    <a href="{{ url_for('hod.assignments') }}" class="btn btn-sm btn-info">
+      <i class="bi bi-journals me-1"></i>Department Assignments
+    </a>
+  </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-4 col-xl">
+    <div class="card p-3 h-100">
+      <div class="small text-muted">Sections</div>
+      <div class="fs-3 fw-bold">{{ kpis.sections }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl">
+    <a href="{{ url_for('hod.dashboard', role='student', range=date_range) }}" class="card ar-kpi-card p-3 h-100">
+      <div class="small text-muted">Dept Students</div>
+      <div class="fs-3 fw-bold text-info">{{ kpis.students }}</div>
+    </a>
+  </div>
+  <div class="col-6 col-md-4 col-xl">
+    <a href="{{ url_for('hod.dashboard', role='staff', range=date_range) }}" class="card ar-kpi-card p-3 h-100">
+      <div class="small text-muted">Dept Staff</div>
+      <div class="fs-3 fw-bold text-success">{{ kpis.staff }}</div>
+    </a>
+  </div>
+  <div class="col-6 col-md-4 col-xl">
+    <a href="{{ url_for('hod.assignments', range=date_range) }}" class="card ar-kpi-card p-3 h-100">
+      <div class="small text-muted">Assignments</div>
+      <div class="fs-3 fw-bold">{{ kpis.assignments }}</div>
+    </a>
+  </div>
+  <div class="col-6 col-md-4 col-xl">
+    <a href="{{ url_for('hod.assignments', status='pending', range=date_range) }}" class="card ar-kpi-card p-3 h-100">
+      <div class="small text-muted">Pending</div>
+      <div class="fs-3 fw-bold text-warning">{{ kpis.pending }}</div>
+    </a>
+  </div>
+  <div class="col-6 col-md-4 col-xl">
+    <a href="{{ url_for('hod.assignments', status='submitted', range=date_range) }}" class="card ar-kpi-card p-3 h-100">
+      <div class="small text-muted">Submitted</div>
+      <div class="fs-3 fw-bold text-primary">{{ kpis.submitted }}</div>
+    </a>
+  </div>
+  <div class="col-6 col-md-4 col-xl">
+    <a href="{{ url_for('hod.assignments', status='overdue', range=date_range) }}" class="card ar-kpi-card p-3 h-100">
+      <div class="small text-muted">Overdue</div>
+      <div class="fs-3 fw-bold text-danger">{{ kpis.overdue }}</div>
+    </a>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="h6 fw-bold mb-0"><i class="bi bi-pie-chart text-info me-2"></i>Department Submission Status</h5>
+        <a href="{{ url_for('hod.assignments', range=date_range) }}" class="small text-decoration-none">View all</a>
+      </div>
+      <div style="max-height: 250px;" class="d-flex justify-content-center">
+        <canvas id="submissionStatusChart" aria-label="Submission status chart" role="img"></canvas>
+      </div>
+      <p class="small text-muted mt-3 mb-0">
+        Summary: {{ kpis.pending }} pending, {{ kpis.submitted }} submitted/reviewed, {{ kpis.overdue }} overdue.
+      </p>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card p-4 h-100">
+      <h5 class="h6 fw-bold mb-3"><i class="bi bi-diagram-3 text-info me-2"></i>Section-Wise Performance</h5>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Section</th>
+              <th>Students</th>
+              <th>Submitted</th>
+              <th>Pending</th>
+              <th>Overdue</th>
+              <th>Completion</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in section_stats %}
+              <tr>
+                <td class="fw-semibold small">{{ row.section.name }}</td>
+                <td class="small">{{ row.students_count }}</td>
+                <td class="small text-success">{{ row.submitted }}</td>
+                <td class="small text-warning">{{ row.pending }}</td>
+                <td class="small text-danger">{{ row.overdue }}</td>
+                <td class="small" style="min-width: 110px;">
+                  <div class="d-flex align-items-center gap-2">
+                    <div class="progress flex-grow-1" style="height: 6px;">
+                      <div class="progress-bar bg-info" style="width: {{ row.completion_pct }}%;"></div>
+                    </div>
+                    <span>{{ row.completion_pct }}%</span>
+                  </div>
+                </td>
+              </tr>
+            {% else %}
+              <tr><td colspan="6" class="text-center text-muted py-3">No sections configured in your department.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-8">
+    <div class="card p-4 h-100">
+      <h5 class="h6 fw-bold mb-3"><i class="bi bi-person-workspace text-info me-2"></i>Staff-Wise Assignment Statistics</h5>
+      <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Staff Member</th>
+              <th>Sections</th>
+              <th>Assignments</th>
+              <th>Submitted</th>
+              <th>Reviewed</th>
+              <th>Pending</th>
+              <th>Overdue</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in staff_stats %}
+              <tr>
+                <td>
+                  <div class="fw-semibold small">{{ row.staff.name }}</div>
+                  <div class="text-muted" style="font-size: 0.74rem;">{{ row.staff.email }}</div>
+                </td>
+                <td class="small">
+                  {% for sec in row.sections %}
+                    <span class="badge bg-info-subtle text-info me-1">{{ sec }}</span>
+                  {% else %}
+                    <span class="text-muted">—</span>
+                  {% endfor %}
+                </td>
+                <td class="small fw-semibold">{{ row.assignments_count }}</td>
+                <td class="small text-success">{{ row.submitted }}</td>
+                <td class="small text-info">{{ row.reviewed }}</td>
+                <td class="small text-warning">{{ row.pending }}</td>
+                <td class="small text-danger">{{ row.overdue }}</td>
+              </tr>
+            {% else %}
+              <tr><td colspan="7" class="text-center text-muted py-3">No staff allocated to your department yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card p-4 h-100">
+      <h5 class="h6 fw-bold mb-3"><i class="bi bi-activity text-info me-2"></i>Recent Department Activity</h5>
+      <ul class="list-group list-group-flush">
+        {% for act in activities %}
+          <li class="list-group-item px-0 py-2">
+            <a href="{{ act.url }}" class="text-decoration-none text-reset d-flex gap-2 align-items-start">
+              <i class="bi {{ act.icon }} mt-1"></i>
+              <div class="min-w-0">
+                <div class="small">{{ act.text }}</div>
+                <div class="text-muted" style="font-size: 0.74rem;">{{ act.timestamp|local_dt }}</div>
+              </div>
+            </a>
+          </li>
+        {% else %}
+          <li class="list-group-item px-0 text-muted small">No recent department activity yet.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div class="card p-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h5 class="h6 fw-bold mb-0"><i class="bi bi-person-lines-fill text-info me-2"></i>Department Staff &amp; Students ({{ users|length }})</h5>
+    <form method="GET" action="{{ url_for('hod.dashboard') }}" class="d-flex flex-wrap gap-2">
+      <input type="hidden" name="range" value="{{ date_range }}" />
+      <div class="input-group input-group-sm" style="width: auto;">
+        <input id="hodUserSearch" type="text" name="q" value="{{ search }}" class="form-control" placeholder="Search name, email, reg no">
+        {% if search %}
+          <button type="button" class="btn btn-outline-secondary" data-clear-search="hodUserSearch" aria-label="Clear search"><i class="bi bi-x-lg"></i></button>
+        {% endif %}
+      </div>
+      <select name="role" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()" aria-label="Filter users by role">
+        <option value="all" {% if role_filter == 'all' %}selected{% endif %}>Staff &amp; Students</option>
+        <option value="staff" {% if role_filter == 'staff' %}selected{% endif %}>Staff Only</option>
+        <option value="student" {% if role_filter == 'student' %}selected{% endif %}>Students Only</option>
+      </select>
+      <button type="submit" class="btn btn-sm btn-outline-info">Filter</button>
+    </form>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table table-hover table-sm align-middle mb-0" data-sortable-table>
+      <thead>
+        <tr>
+          <th data-sort-col="0">Name</th>
+          <th data-sort-col="1">Email</th>
+          <th data-sort-col="2">Role</th>
+          <th>Section / ID</th>
+          <th data-sort-col="4">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+          <tr>
+            <td class="fw-semibold small">{{ u.name }}</td>
+            <td class="small">{{ u.email }}</td>
+            <td><span class="badge bg-secondary text-uppercase">{{ u.role }}</span></td>
+            <td class="small text-muted">
+              {% if u.role == 'student' %}
+                {{ u.section_obj.name if u.section_obj else '—' }}
+                {% if u.student_identifier %} ({{ u.student_identifier }}){% endif %}
+              {% else %}
+                Department Staff
+              {% endif %}
+            </td>
+            <td>
+              <span class="badge {{ 'bg-success' if u.is_active else 'bg-danger' }}">
+                {{ 'Active' if u.is_active else 'Inactive' }}
+              </span>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="5" class="text-center text-muted py-4">No matching department members found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (() => {
+    const statusCtx = document.getElementById("submissionStatusChart");
+    let chart = null;
+
+    function textColor() {
+      return localStorage.getItem("theme") === "light" ? "#334155" : "#cbd5e1";
+    }
+
+    function buildChart() {
+      if (chart) chart.destroy();
+      if (!statusCtx) return;
+      const color = textColor();
+      const statusKeys = ["pending", "submitted", "reviewed", "overdue"];
+      const onTimeSubmitted = Math.max(0, {{ kpis.submitted - kpis.reviewed - kpis.late }});
+      chart = new Chart(statusCtx, {
+        type: "doughnut",
+        data: {
+          labels: ["Pending", "Submitted", "Reviewed", "Overdue"],
+          datasets: [{
+            data: [{{ kpis.pending }}, onTimeSubmitted + {{ kpis.late }}, {{ kpis.reviewed }}, {{ kpis.overdue }}],
+            backgroundColor: ["#f59e0b", "#0ea5e9", "#22c55e", "#ef4444"],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          plugins: { legend: { labels: { color } } },
+          onClick: (_evt, elements) => {
+            if (elements.length > 0) {
+              const key = statusKeys[elements[0].index];
+              window.location.href = "{{ url_for('hod.assignments', range=date_range) }}&status=" + key;
+            }
+          }
+        }
+      });
+    }
+
+    buildChart();
+    window.addEventListener("theme:changed", buildChart);
+  })();
+</script>
+{% endblock %}

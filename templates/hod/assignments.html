@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% from "partials/_pagination.html" import render_pagination %}
+{% block title %}Department Assignments | HOD{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h3 class="mb-0">
+    <i class="bi bi-journals"></i>
+    {{ department.name ~ ' (' ~ department.code ~ ') Assignments' if department else 'Department Assignments' }}
+  </h3>
+  <a href="{{ url_for('hod.dashboard') }}" class="btn btn-sm btn-outline-secondary">Back to HOD Dashboard</a>
+</div>
+
+<div class="card p-3 mb-4">
+  <form method="GET" action="{{ url_for('hod.assignments') }}" class="row g-2 align-items-end">
+    <div class="col-md-4">
+      <label class="form-label small">Search</label>
+      <input type="text" name="q" value="{{ search }}" class="form-control form-control-sm" placeholder="Title, subject, description">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small">Status</label>
+      <select name="status" class="form-select form-select-sm">
+        <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All</option>
+        <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pending</option>
+        <option value="overdue" {% if status_filter == 'overdue' %}selected{% endif %}>Overdue</option>
+        <option value="submitted" {% if status_filter == 'submitted' %}selected{% endif %}>Submitted</option>
+        <option value="reviewed" {% if status_filter == 'reviewed' %}selected{% endif %}>Reviewed</option>
+        <option value="archived" {% if status_filter == 'archived' %}selected{% endif %}>Archived</option>
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small">Priority</label>
+      <select name="priority" class="form-select form-select-sm">
+        <option value="all" {% if priority_filter == 'all' %}selected{% endif %}>All</option>
+        <option value="high" {% if priority_filter == 'high' %}selected{% endif %}>High</option>
+        <option value="medium" {% if priority_filter == 'medium' %}selected{% endif %}>Medium</option>
+        <option value="low" {% if priority_filter == 'low' %}selected{% endif %}>Low</option>
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small">Range</label>
+      <select name="range" class="form-select form-select-sm">
+        <option value="all" {% if date_range == 'all' %}selected{% endif %}>All Time</option>
+        <option value="7d" {% if date_range == '7d' %}selected{% endif %}>Last 7 days</option>
+        <option value="30d" {% if date_range == '30d' %}selected{% endif %}>Last 30 days</option>
+        <option value="90d" {% if date_range == '90d' %}selected{% endif %}>Last 90 days</option>
+      </select>
+    </div>
+    <div class="col-md-2">
+      <button type="submit" class="btn btn-sm btn-info w-100">Apply</button>
+    </div>
+  </form>
+</div>
+
+<div class="card p-3">
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead>
+        <tr>
+          <th>Title</th>
+          <th>Staff</th>
+          <th>Priority</th>
+          <th>Deadline</th>
+          <th>Submissions</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+          <tr>
+            <td>
+              <div class="fw-semibold">{{ row.assignment.title }}</div>
+              {% if row.assignment.subject %}<div class="small text-muted">{{ row.assignment.subject }}</div>{% endif %}
+            </td>
+            <td class="small">{{ row.assignment.creator.name if row.assignment.creator else 'Staff' }}</td>
+            <td><span class="badge bg-secondary text-uppercase">{{ row.assignment.priority }}</span></td>
+            <td class="small">{{ row.assignment.deadline|local_dt }}</td>
+            <td class="small">{{ row.submitted_count }} / {{ row.total_recipients }}</td>
+            <td>
+              <a href="{{ url_for('hod.assignment_detail', assignment_id=row.assignment.id) }}" class="btn btn-sm btn-outline-info">Inspect</a>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" class="text-center text-muted py-4">No assignments found matching your filters.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{{ render_pagination(pagination, 'hod.assignments', {'q': search, 'status': status_filter, 'priority': priority_filter, 'range': date_range}) }}
+{% endblock %}

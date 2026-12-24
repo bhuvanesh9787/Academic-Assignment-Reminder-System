@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Edit Staff {{ staff.name }} | Admin Portal{% endblock %}
+
+{% block page_header %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h2 class="h4 fw-bold mb-1">Edit Staff &amp; Allocations: {{ staff.name }}</h2>
+    <p class="text-muted small mb-0">Allocate this staff member across multiple departments and sections.</p>
+  </div>
+  <a href="{{ url_for('admin.staff_list') }}" class="btn btn-sm btn-outline-secondary">
+    <i class="bi bi-arrow-left me-1"></i>Back to Staff Directory
+  </a>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card p-4">
+      <form method="POST" action="{{ url_for('admin.edit_staff', staff_id=staff.id) }}" novalidate>
+        {{ form.hidden_tag() }}
+        <div class="mb-3">
+          {{ form.name.label(class="form-label fw-semibold") }}
+          {{ form.name(class="form-control" + (" is-invalid" if form.name.errors else "")) }}
+          {% for err in form.name.errors %}<div class="invalid-feedback">{{ err }}</div>{% endfor %}
+        </div>
+        <div class="mb-3">
+          {{ form.email.label(class="form-label fw-semibold") }}
+          {{ form.email(class="form-control" + (" is-invalid" if form.email.errors else ""), type="email") }}
+          {% for err in form.email.errors %}<div class="invalid-feedback">{{ err }}</div>{% endfor %}
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Allocated Departments</label>
+          <div class="border rounded p-3" style="max-height: 200px; overflow-y: auto;">
+            {% set sel_depts = form.department_ids.data or [] %}
+            {% for d in departments %}
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="department_ids" value="{{ d.id }}" id="editDept{{ d.id }}" {% if d.id in sel_depts %}checked{% endif %}>
+                <label class="form-check-label" for="editDept{{ d.id }}">{{ d.name }} ({{ d.code }})</label>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="mb-4">
+          <label class="form-label fw-semibold">Allocated Sections (Across Departments)</label>
+          <div class="border rounded p-3" style="max-height: 240px; overflow-y: auto;">
+            {% set sel_secs = form.section_ids.data or [] %}
+            {% for s in sections %}
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="section_ids" value="{{ s.id }}" id="editSec{{ s.id }}" {% if s.id in sel_secs %}checked{% endif %}>
+                <label class="form-check-label" for="editSec{{ s.id }}">{{ s.department.code }} — {{ s.name }}</label>
+              </div>
+            {% endfor %}
+          </div>
+          <div class="form-text">Selecting a section automatically ensures its department is also allocated.</div>
+        </div>
+        {{ form.submit(class="btn btn-info fw-semibold") }}
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card p-4 mb-4">
+      <h5 class="h6 fw-bold mb-3">Current Department Allocations</h5>
+      {% for link in staff.staff_departments %}
+        <div class="d-flex justify-content-between align-items-center border-bottom py-2">
+          <span class="small fw-semibold">{{ link.department.name }} ({{ link.department.code }})</span>
+          <form method="POST" action="{{ url_for('admin.remove_staff_department', staff_id=staff.id, dept_id=link.department_id) }}" class="m-0">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+          </form>
+        </div>
+      {% else %}
+        <p class="small text-muted mb-0">No department allocations yet.</p>
+      {% endfor %}
+    </div>
+
+    <div class="card p-4">
+      <h5 class="h6 fw-bold mb-3">Current Section Allocations</h5>
+      {% for link in staff.staff_sections %}
+        <div class="d-flex justify-content-between align-items-center border-bottom py-2">
+          <span class="small fw-semibold">{{ link.department.code }} — {{ link.section.name }}</span>
+          <form method="POST" action="{{ url_for('admin.remove_staff_section', staff_id=staff.id, sec_id=link.section_id) }}" class="m-0">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+          </form>
+        </div>
+      {% else %}
+        <p class="small text-muted mb-0">No section allocations yet.</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

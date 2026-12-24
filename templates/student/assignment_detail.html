@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}{{ assignment.title }} | Student Assignment{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 860px;">
+  <div class="mb-3">
+    <a href="{{ url_for('student.dashboard') }}" class="btn btn-sm btn-outline-secondary">
+      <i class="bi bi-arrow-left"></i> Back to Dashboard
+    </a>
+  </div>
+
+  <div class="card p-4 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+      <div>
+        <h3 class="mb-1">{{ assignment.title }}</h3>
+        <div class="text-muted small">
+          {% if assignment.subject %}<span class="me-3"><i class="bi bi-book"></i> {{ assignment.subject }}</span>{% endif %}
+          <span><i class="bi bi-person"></i> Assigned by {{ assignment.creator.name if assignment.creator else 'Staff' }}</span>
+        </div>
+      </div>
+      <div class="d-flex gap-2 align-items-center">
+        <span class="badge bg-secondary text-uppercase">{{ assignment.priority }}</span>
+        <span class="badge {{ status_info.badge_class }}">
+          <i class="bi {{ status_info.badge_icon }} me-1"></i>{{ status_info.label }}
+        </span>
+      </div>
+    </div>
+
+    <p class="mb-3" style="white-space: pre-line;">{{ assignment.description }}</p>
+
+    <div class="d-flex flex-wrap gap-4 small border-top pt-3">
+      <div><strong>Deadline ({{ app_timezone }}):</strong> {{ assignment.deadline|local_dt }}</div>
+      <div class="timer countdown" data-deadline="{{ assignment.deadline|utc_iso }}"></div>
+    </div>
+  </div>
+
+  <div class="card p-4">
+    <h5 class="mb-3"><i class="bi bi-send"></i> Your Submission</h5>
+    {% if submission and submission.submitted_at %}
+      <div class="alert alert-info">
+        <strong>Submitted at ({{ app_timezone }}):</strong> {{ submission.submitted_at|local_dt }}
+        <span class="badge {{ status_info.badge_class }} ms-2">{{ status_info.label }}</span>
+        {% if submission.pdf_path %}
+          <div class="mt-2">
+            <a href="{{ url_for('student.download_submission_pdf', assignment_id=assignment.id) }}" target="_blank" class="btn btn-sm btn-outline-info">
+              <i class="bi bi-file-earmark-pdf me-1"></i>View Uploaded PDF ({{ submission.pdf_filename or 'submission.pdf' }})
+            </a>
+          </div>
+        {% endif %}
+      </div>
+    {% endif %}
+
+    {% if submission and submission.feedback %}
+      <div class="card p-3 mb-3 border-success">
+        <h6 class="text-success mb-1"><i class="bi bi-chat-square-text"></i> Staff Feedback</h6>
+        <p class="mb-1" style="white-space: pre-line;">{{ submission.feedback }}</p>
+        {% if submission.reviewed_at %}
+          <small class="text-muted">Reviewed at {{ submission.reviewed_at|local_dt }}</small>
+        {% endif %}
+      </div>
+    {% endif %}
+
+    {% if submission and submission.status == 'reviewed' %}
+      <div class="alert alert-success mb-0">
+        This submission has been reviewed and locked by staff.
+      </div>
+    {% else %}
+      <form method="POST" action="{{ url_for('student.submit_assignment', assignment_id=assignment.id) }}" enctype="multipart/form-data" novalidate>
+        {{ form.hidden_tag() }}
+        <div class="mb-3">
+          {{ form.submission_text.label(class="form-label fw-semibold") }}
+          {{ form.submission_text(class="form-control", rows=5, maxlength=5000, placeholder="Write your submission notes, links, or summary here...", **{"data-char-count": "detailSubCharCount"}) }}
+          <div class="text-end small text-muted mt-1"><span id="detailSubCharCount">0 / 5000</span></div>
+        </div>
+        <div class="mb-3">
+          {{ form.pdf_file.label(class="form-label fw-semibold") }}
+          {{ form.pdf_file(class="form-control form-control-sm", accept="application/pdf,.pdf") }}
+          <div class="form-text">Upload a PDF document (optional if entering text notes).</div>
+        </div>
+        <button type="submit" class="btn btn-info fw-semibold" data-loading-text="Submitting...">
+          {{ 'Update Submission' if submission and submission.submitted_at else 'Submit Assignment' }}
+        </button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

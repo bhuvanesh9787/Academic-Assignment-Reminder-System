@@ -1,0 +1,121 @@
+{% macro nav_links(is_mobile=false) %}
+  {% set ep = request.endpoint or '' %}
+  {% if current_user %}
+    {% if current_user.role == 'admin' %}
+      <a href="{{ url_for('admin.dashboard') }}" class="ar-nav-link {{ 'active' if ep == 'admin.dashboard' else '' }}">
+        <i class="bi bi-speedometer2"></i>
+        <span class="ar-nav-label">Admin Overview</span>
+      </a>
+      <a href="{{ url_for('admin.departments') }}" class="ar-nav-link {{ 'active' if ep == 'admin.departments' else '' }}">
+        <i class="bi bi-building"></i>
+        <span class="ar-nav-label">Departments</span>
+      </a>
+      <a href="{{ url_for('admin.sections') }}" class="ar-nav-link {{ 'active' if ep == 'admin.sections' else '' }}">
+        <i class="bi bi-diagram-3"></i>
+        <span class="ar-nav-label">Sections</span>
+      </a>
+      <a href="{{ url_for('admin.hods') }}" class="ar-nav-link {{ 'active' if ep == 'admin.hods' else '' }}">
+        <i class="bi bi-person-badge"></i>
+        <span class="ar-nav-label">HOD Management</span>
+      </a>
+      <a href="{{ url_for('admin.staff_list') }}" class="ar-nav-link {{ 'active' if ep in ('admin.staff_list', 'admin.edit_staff') else '' }}">
+        <i class="bi bi-people"></i>
+        <span class="ar-nav-label">Staff &amp; Allocations</span>
+      </a>
+      <a href="{{ url_for('admin.students') }}" class="ar-nav-link {{ 'active' if ep in ('admin.students', 'admin.student_detail', 'admin.join_requests') else '' }}">
+        <i class="bi bi-mortarboard-fill"></i>
+        <span class="ar-nav-label">Student Management</span>
+      </a>
+      <a href="{{ url_for('admin.assignments') }}" class="ar-nav-link {{ 'active' if ep.startswith('admin.assignment') else '' }}">
+        <i class="bi bi-journals"></i>
+        <span class="ar-nav-label">All Assignments</span>
+      </a>
+    {% elif current_user.role == 'student' %}
+      {% if current_user.can_access_portal %}
+        <a href="{{ url_for('student.dashboard') }}" class="ar-nav-link {{ 'active' if ep == 'student.dashboard' else '' }}">
+          <i class="bi bi-grid-1x2-fill"></i>
+          <span class="ar-nav-label">Dashboard</span>
+        </a>
+        <a href="{{ url_for('student.dashboard', status='pending') }}" class="ar-nav-link {{ 'active' if request.args.get('status') == 'pending' else '' }}">
+          <i class="bi bi-hourglass-split"></i>
+          <span class="ar-nav-label">Pending Work</span>
+        </a>
+        <a href="{{ url_for('student.dashboard', status='overdue') }}" class="ar-nav-link {{ 'active' if request.args.get('status') == 'overdue' else '' }}">
+          <i class="bi bi-exclamation-circle"></i>
+          <span class="ar-nav-label">Overdue</span>
+        </a>
+      {% else %}
+        <a href="{{ url_for('student.join_status') }}" class="ar-nav-link {{ 'active' if ep == 'student.join_status' else '' }}">
+          <i class="bi bi-hourglass-split"></i>
+          <span class="ar-nav-label">Joining Status</span>
+        </a>
+      {% endif %}
+    {% elif current_user.role == 'staff' %}
+      <a href="{{ url_for('staff.dashboard') }}" class="ar-nav-link {{ 'active' if ep == 'staff.dashboard' and request.args.get('status') not in ('has_pending', 'archived') else '' }}">
+        <i class="bi bi-grid-1x2-fill"></i>
+        <span class="ar-nav-label">Dashboard</span>
+      </a>
+      <a href="{{ url_for('staff.join_requests') }}" class="ar-nav-link {{ 'active' if ep == 'staff.join_requests' else '' }}">
+        <i class="bi bi-person-check"></i>
+        <span class="ar-nav-label">Student Join Requests</span>
+      </a>
+      <a href="{{ url_for('staff.create_assignment') }}" class="ar-nav-link {{ 'active' if ep == 'staff.create_assignment' else '' }}">
+        <i class="bi bi-plus-circle-fill"></i>
+        <span class="ar-nav-label">Create Assignment</span>
+      </a>
+      <a href="{{ url_for('staff.dashboard', status='has_pending') }}" class="ar-nav-link {{ 'active' if request.args.get('status') == 'has_pending' else '' }}">
+        <i class="bi bi-clock-history"></i>
+        <span class="ar-nav-label">Pending Reviews</span>
+      </a>
+      <a href="{{ url_for('staff.dashboard', status='archived') }}" class="ar-nav-link {{ 'active' if request.args.get('status') == 'archived' else '' }}">
+        <i class="bi bi-archive"></i>
+        <span class="ar-nav-label">Archived</span>
+      </a>
+    {% elif current_user.role == 'hod' %}
+      <a href="{{ url_for('hod.dashboard') }}" class="ar-nav-link {{ 'active' if ep == 'hod.dashboard' else '' }}">
+        <i class="bi bi-bar-chart-line-fill"></i>
+        <span class="ar-nav-label">Department Overview</span>
+      </a>
+      <a href="{{ url_for('hod.assignments') }}" class="ar-nav-link {{ 'active' if ep.startswith('hod.assignment') else '' }}">
+        <i class="bi bi-journals"></i>
+        <span class="ar-nav-label">Department Assignments</span>
+      </a>
+    {% endif %}
+
+    <hr class="my-2 opacity-25">
+    <a href="{{ url_for('auth.profile') }}" class="ar-nav-link {{ 'active' if ep == 'auth.profile' else '' }}">
+      <i class="bi bi-person-gear"></i>
+      <span class="ar-nav-label">Profile &amp; Security</span>
+    </a>
+  {% endif %}
+{% endmacro %}
+
+{% if current_user %}
+<aside class="ar-sidebar" aria-label="Primary sidebar navigation">
+  <a href="{{ url_for('auth.index') }}" class="ar-brand">
+    <span class="ar-brand-icon"><i class="bi bi-journal-check"></i></span>
+    <span class="ar-brand-text">Academic Reminder</span>
+  </a>
+  <nav class="ar-nav">
+    {{ nav_links() }}
+  </nav>
+  <div class="p-3 border-top ar-sidebar-meta small text-muted">
+    <div class="fw-semibold text-truncate">{{ current_user.name }}</div>
+    <div class="text-uppercase">{{ current_user.role }}</div>
+  </div>
+</aside>
+
+<div class="offcanvas offcanvas-start" tabindex="-1" id="mobileSidebarDrawer" aria-labelledby="mobileSidebarLabel">
+  <div class="offcanvas-header border-bottom">
+    <h5 class="offcanvas-title fw-bold" id="mobileSidebarLabel">
+      <i class="bi bi-journal-check text-info me-2"></i>Academic Reminder
+    </h5>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close navigation"></button>
+  </div>
+  <div class="offcanvas-body d-flex flex-column">
+    <nav class="ar-nav p-0">
+      {{ nav_links(true) }}
+    </nav>
+  </div>
+</div>
+{% endif %}

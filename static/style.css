@@ -1,0 +1,23 @@
+body {
+  background: linear-gradient(135deg, #e3f2fd, #f3e5f5);
+  min-height: 100vh;
+}
+
+.navbar-brand {
+  font-family: 'Segoe UI', sans-serif;
+  font-size: 1.3rem;
+}
+
+.card {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.card:hover {
+  transform: scale(1.02);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+
+footer {
+  background: rgba(255,255,255,0.6);
+  border-top: 1px solid #ccc;
+}

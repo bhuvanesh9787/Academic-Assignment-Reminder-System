@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Access Denied | Academic Reminder{% endblock %}
+{% block content %}
+<div class="text-center py-5">
+  <h1 class="display-5 text-danger"><i class="bi bi-shield-lock"></i> 403</h1>
+  <p class="lead">You do not have permission to access this resource.</p>
+  {% if current_user and current_user.can_view_join_status %}
+    <p class="text-muted">Your student account is awaiting staff approval for your department and section.</p>
+    <a href="{{ url_for('student.join_status') }}" class="btn btn-info mt-2">View Joining Request Status</a>
+  {% else %}
+    <a href="{{ url_for('auth.index') }}" class="btn btn-info mt-2">Return to Dashboard</a>
+  {% endif %}
+</div>
+{% endblock %}

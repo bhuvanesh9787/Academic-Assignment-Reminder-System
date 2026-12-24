@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}My Profile | Academic Reminder{% endblock %}
+
+{% block content %}
+<div class="container py-3" style="max-width: 900px;">
+  <h3 class="mb-4"><i class="bi bi-person-gear"></i> Profile & Security</h3>
+  <div class="row g-4">
+    <div class="col-md-6">
+      <div class="card p-4 h-100">
+        <h5 class="mb-3">Account Details</h5>
+        <div class="small text-muted mb-3">
+          <div><strong>Email:</strong> {{ current_user.email }}</div>
+          <div><strong>Role:</strong> <span class="text-uppercase">{{ current_user.role }}</span></div>
+          {% if current_user.department_obj %}
+            <div><strong>Department:</strong> {{ current_user.department_obj.name }} ({{ current_user.department_obj.code }})</div>
+          {% endif %}
+          {% if current_user.section_obj %}
+            <div><strong>Section:</strong> {{ current_user.section_obj.name }}</div>
+          {% endif %}
+          {% if current_user.year_of_study %}
+            <div><strong>Year of Study:</strong> Year {{ current_user.year_of_study }}</div>
+          {% endif %}
+        </div>
+        <form method="POST" action="{{ url_for('auth.profile') }}" novalidate>
+          {{ profile_form.hidden_tag() }}
+          <input type="hidden" name="save_profile" value="1" />
+          <div class="mb-3">
+            {{ profile_form.name.label(class="form-label") }}
+            {{ profile_form.name(class="form-control" + (" is-invalid" if profile_form.name.errors else "")) }}
+            {% for err in profile_form.name.errors %}
+              <div class="invalid-feedback">{{ err }}</div>
+            {% endfor %}
+          </div>
+          {% if current_user.role == 'student' %}
+            <div class="mb-3">
+              {{ profile_form.student_identifier.label(class="form-label") }}
+              {{ profile_form.student_identifier(class="form-control") }}
+            </div>
+          {% endif %}
+          {% if current_user.department_id is none %}
+            <div class="mb-3">
+              {{ profile_form.department.label(class="form-label") }}
+              {{ profile_form.department(class="form-control") }}
+            </div>
+          {% endif %}
+          {{ profile_form.submit(class="btn btn-info") }}
+        </form>
+      </div>
+    </div>
+
+    <div class="col-md-6">
+      <div class="card p-4 h-100">
+        <h5 class="mb-3">Change Password</h5>
+        <form method="POST" action="{{ url_for('auth.profile') }}" novalidate>
+          {{ password_form.hidden_tag() }}
+          <input type="hidden" name="change_password" value="1" />
+          <div class="mb-3">
+            {{ password_form.current_password.label(class="form-label") }}
+            <div class="input-group">
+              {{ password_form.current_password(class="form-control" + (" is-invalid" if password_form.current_password.errors else ""), id="pw-current") }}
+              <button type="button" class="btn btn-outline-secondary" data-toggle-password="pw-current" aria-label="Toggle password visibility"><i class="bi bi-eye"></i></button>
+              {% for err in password_form.current_password.errors %}
+                <div class="invalid-feedback">{{ err }}</div>
+              {% endfor %}
+            </div>
+          </div>
+          <div class="mb-3">
+            {{ password_form.new_password.label(class="form-label") }}
+            <div class="input-group">
+              {{ password_form.new_password(class="form-control" + (" is-invalid" if password_form.new_password.errors else ""), id="pw-new") }}
+              <button type="button" class="btn btn-outline-secondary" data-toggle-password="pw-new" aria-label="Toggle password visibility"><i class="bi bi-eye"></i></button>
+              {% for err in password_form.new_password.errors %}
+                <div class="invalid-feedback">{{ err }}</div>
+              {% endfor %}
+            </div>
+          </div>
+          <div class="mb-3">
+            {{ password_form.confirm_password.label(class="form-label") }}
+            <div class="input-group">
+              {{ password_form.confirm_password(class="form-control" + (" is-invalid" if password_form.confirm_password.errors else ""), id="pw-confirm") }}
+              <button type="button" class="btn btn-outline-secondary" data-toggle-password="pw-confirm" aria-label="Toggle password visibility"><i class="bi bi-eye"></i></button>
+              {% for err in password_form.confirm_password.errors %}
+                <div class="invalid-feedback">{{ err }}</div>
+              {% endfor %}
+            </div>
+          </div>
+          {{ password_form.submit(class="btn btn-primary") }}
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

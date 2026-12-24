@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}{{ assignment.title }} | Admin Inspection{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 980px;">
+  <div class="mb-3">
+    <a href="{{ url_for('admin.assignments') }}" class="btn btn-sm btn-outline-secondary">
+      <i class="bi bi-arrow-left"></i> Back to Assignments
+    </a>
+  </div>
+
+  <div class="card p-4 mb-4">
+    <h3>{{ assignment.title }}</h3>
+    <p class="small text-muted">
+      Created by {{ assignment.creator.name if assignment.creator else 'Staff' }} |
+      {% if assignment.department %}{{ assignment.department.code }}{% endif %}
+      {% if assignment.section %} - {{ assignment.section.name }}{% endif %} |
+      Deadline ({{ app_timezone }}): {{ assignment.deadline|local_dt }}
+    </p>
+    <p style="white-space: pre-line;">{{ assignment.description }}</p>
+  </div>
+
+  <div class="card p-4">
+    <h5 class="mb-3">Recipient Statuses ({{ recipient_rows|length }})</h5>
+    <div class="table-responsive">
+      <table class="table align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Student</th>
+            <th>Status</th>
+            <th>Submitted At</th>
+            <th>PDF</th>
+            <th>Feedback</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in recipient_rows %}
+            <tr>
+              <td>{{ row.student.name }} <span class="small text-muted">({{ row.student.email }})</span></td>
+              <td><span class="badge {{ row.status_info.badge_class }}">{{ row.status_info.label }}</span></td>
+              <td class="small">{{ row.submission.submitted_at|local_dt if row.submission and row.submission.submitted_at else '—' }}</td>
+              <td class="small">
+                {% if row.submission and row.submission.pdf_path %}
+                  <a href="{{ url_for('admin.download_submission_pdf', assignment_id=assignment.id, student_id=row.student.id) }}" target="_blank" class="btn btn-sm btn-outline-info">
+                    <i class="bi bi-file-earmark-pdf"></i> PDF
+                  </a>
+                {% else %}
+                  —
+                {% endif %}
+              </td>
+              <td class="small">{{ row.submission.feedback if row.submission and row.submission.feedback else '—' }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,26 @@
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <div class="mb-3" role="region" aria-label="Notifications">
+      {% for category, msg in messages %}
+        {% set bs_cat = 'danger' if category == 'error' else category %}
+        <div class="alert alert-{{ bs_cat }} alert-dismissible fade show d-flex align-items-center gap-2 shadow-sm" role="alert">
+          <i class="bi {{ 'bi-check-circle-fill' if bs_cat == 'success' else ('bi-exclamation-triangle-fill' if bs_cat in ('warning', 'danger') else 'bi-info-circle-fill') }}"></i>
+          <div>{{ msg }}</div>
+          <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Dismiss notification"></button>
+        </div>
+      {% endfor %}
+    </div>
+
+    <div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1090;" aria-live="polite" aria-atomic="true">
+      {% for category, msg in messages %}
+        {% set bs_cat = 'danger' if category == 'error' else category %}
+        <div class="toast align-items-center text-bg-{{ bs_cat }} border-0" role="status" data-auto-show="true">
+          <div class="d-flex">
+            <div class="toast-body">{{ msg }}</div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endwith %}

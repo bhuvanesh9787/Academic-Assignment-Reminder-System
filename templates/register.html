@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% block title %}Student Registration | Academic Reminder{% endblock %}
+
+{% block content %}
+<div class="ar-auth-wrap">
+  <div class="card shadow-sm p-4" style="max-width: 560px; width: 100%;">
+    <div class="text-center mb-4">
+      <h3 class="h4 fw-bold text-info"><i class="bi bi-person-plus me-1"></i>Student Registration</h3>
+      <p class="text-muted small mb-0">
+        Submit your joining request for a department and section. Your account activates after staff approval.
+      </p>
+    </div>
+
+    {% if not departments or not sections %}
+      <div class="alert alert-warning small">
+        <i class="bi bi-exclamation-triangle me-1"></i>
+        Departments and sections have not been configured yet. Please contact the college Admin.
+      </div>
+    {% endif %}
+
+    <form action="{{ url_for('auth.register') }}" method="POST" novalidate>
+      {{ form.hidden_tag() }}
+      <div class="row g-2 mb-3">
+        <div class="col-md-6">
+          {{ form.name.label(class="form-label") }}
+          {{ form.name(class="form-control" + (" is-invalid" if form.name.errors else "")) }}
+          {% for err in form.name.errors %}
+            <div class="invalid-feedback">{{ err }}</div>
+          {% endfor %}
+        </div>
+        <div class="col-md-6">
+          {{ form.register_number.label(class="form-label") }}
+          {{ form.register_number(class="form-control" + (" is-invalid" if form.register_number.errors else ""), placeholder="e.g. 22IT045") }}
+          {% for err in form.register_number.errors %}
+            <div class="invalid-feedback">{{ err }}</div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="mb-3">
+        {{ form.email.label(class="form-label") }}
+        {{ form.email(class="form-control" + (" is-invalid" if form.email.errors else ""), type="email", placeholder="student@college.edu") }}
+        {% for err in form.email.errors %}
+          <div class="invalid-feedback">{{ err }}</div>
+        {% endfor %}
+      </div>
+
+      <div class="row g-2 mb-3">
+        <div class="col-md-5">
+          {{ form.department_id.label(class="form-label") }}
+          {{ form.department_id(class="form-select" + (" is-invalid" if form.department_id.errors else ""), id="regDepartmentSelect") }}
+          {% for err in form.department_id.errors %}
+            <div class="invalid-feedback">{{ err }}</div>
+          {% endfor %}
+        </div>
+        <div class="col-md-4">
+          {{ form.section_id.label(class="form-label") }}
+          <select id="regSectionSelect" name="section_id" class="form-select{{ ' is-invalid' if form.section_id.errors else '' }}" required>
+            {% for sec in sections %}
+              <option value="{{ sec.id }}" data-dept-id="{{ sec.department_id }}" {% if form.section_id.data == sec.id %}selected{% endif %}>
+                {{ sec.name }}
+              </option>
+            {% endfor %}
+          </select>
+          {% for err in form.section_id.errors %}
+            <div class="invalid-feedback">{{ err }}</div>
+          {% endfor %}
+        </div>
+        <div class="col-md-3">
+          {{ form.year_of_study.label(class="form-label") }}
+          {{ form.year_of_study(class="form-select" + (" is-invalid" if form.year_of_study.errors else "")) }}
+          {% for err in form.year_of_study.errors %}
+            <div class="invalid-feedback">{{ err }}</div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="mb-3">
+        {{ form.password.label(class="form-label") }}
+        <div class="input-group">
+          {{ form.password(class="form-control" + (" is-invalid" if form.password.errors else ""), id="reg-password") }}
+          <button type="button" class="btn btn-outline-secondary" data-toggle-password="reg-password" aria-label="Toggle password visibility">
+            <i class="bi bi-eye"></i>
+          </button>
+          {% for err in form.password.errors %}
+            <div class="invalid-feedback">{{ err }}</div>
+          {% endfor %}
+        </div>
+        <div class="form-text">Minimum 8 characters with at least one letter and one number.</div>
+      </div>
+
+      <div class="mb-3">
+        {{ form.confirm_password.label(class="form-label") }}
+        <div class="input-group">
+          {{ form.confirm_password(class="form-control" + (" is-invalid" if form.confirm_password.errors else ""), id="reg-confirm-password") }}
+          <button type="button" class="btn btn-outline-secondary" data-toggle-password="reg-confirm-password" aria-label="Toggle confirm password visibility">
+            <i class="bi bi-eye"></i>
+          </button>
+          {% for err in form.confirm_password.errors %}
+            <div class="invalid-feedback">{{ err }}</div>
+          {% endfor %}
+        </div>
+      </div>
+
+      {{ form.submit(class="btn btn-info w-100 mb-3 fw-semibold") }}
+      <div class="text-center">
+        <small>Already registered? <a href="{{ url_for('auth.login') }}" class="text-info text-decoration-none">Login to check status or access portal</a></small>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (() => {
+    const deptSelect = document.getElementById("regDepartmentSelect");
+    const secSelect = document.getElementById("regSectionSelect");
+    if (!deptSelect || !secSelect) return;
+
+    const allOptions = Array.from(secSelect.querySelectorAll("option")).map((opt) => ({
+      value: opt.value,
+      text: opt.textContent,
+      deptId: opt.getAttribute("data-dept-id"),
+      selected: opt.selected,
+    }));
+
+    function filterSections() {
+      const deptId = deptSelect.value;
+      const prevVal = secSelect.value;
+      secSelect.innerHTML = "";
+      const matching = allOptions.filter((o) => o.deptId === deptId);
+      if (matching.length === 0) {
+        const emptyOpt = document.createElement("option");
+        emptyOpt.value = "";
+        emptyOpt.textContent = "No active sections";
+        secSelect.appendChild(emptyOpt);
+        return;
+      }
+      matching.forEach((o) => {
+        const opt = document.createElement("option");
+        opt.value = o.value;
+        opt.textContent = o.text;
+        if (o.value === prevVal || (o.selected && !matching.some((m) => m.value === prevVal))) {
+          opt.selected = true;
+        }
+        secSelect.appendChild(opt);
+      });
+    }
+
+    deptSelect.addEventListener("change", filterSections);
+    filterSections();
+  })();
+</script>
+{% endblock %}

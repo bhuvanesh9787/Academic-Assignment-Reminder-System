@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% from "partials/_pagination.html" import render_pagination %}
+{% block title %}All Assignments | Admin Portal{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h3 class="mb-0"><i class="bi bi-journals"></i> Institution Assignments</h3>
+  <a href="{{ url_for('admin.dashboard') }}" class="btn btn-sm btn-outline-secondary">Back to Admin Dashboard</a>
+</div>
+
+<div class="card p-3 mb-4">
+  <form method="GET" action="{{ url_for('admin.assignments') }}" class="row g-2 align-items-end">
+    <div class="col-md-4">
+      <label class="form-label small">Search</label>
+      <input type="text" name="q" value="{{ search }}" class="form-control form-control-sm" placeholder="Title or subject">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small">Department</label>
+      <select name="department_id" class="form-select form-select-sm">
+        <option value="">All Departments</option>
+        {% for d in departments %}
+          <option value="{{ d.id }}" {% if dept_id == d.id %}selected{% endif %}>{{ d.name }} ({{ d.code }})</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small">Status</label>
+      <select name="status" class="form-select form-select-sm">
+        <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All</option>
+        <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pending</option>
+        <option value="submitted" {% if status_filter == 'submitted' %}selected{% endif %}>Submitted</option>
+        <option value="overdue" {% if status_filter == 'overdue' %}selected{% endif %}>Overdue</option>
+      </select>
+    </div>
+    <div class="col-md-2">
+      <button type="submit" class="btn btn-sm btn-info w-100">Filter</button>
+    </div>
+  </form>
+</div>
+
+<div class="card p-3">
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Title</th>
+          <th>Dept / Section</th>
+          <th>Staff</th>
+          <th>Deadline</th>
+          <th>Submissions</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+          {% set a = row.assignment %}
+          <tr>
+            <td>
+              <div class="fw-semibold">{{ a.title }}</div>
+              {% if a.subject %}<div class="small text-muted">{{ a.subject }}</div>{% endif %}
+            </td>
+            <td class="small">
+              {{ a.department.code if a.department else 'General' }}
+              {% if a.section %} / {{ a.section.name }}{% endif %}
+            </td>
+            <td class="small">{{ a.creator.name if a.creator else 'Staff' }}</td>
+            <td class="small">{{ a.deadline|local_dt }}</td>
+            <td class="small">{{ row.submitted_count }} / {{ row.total_recipients }}</td>
+            <td>
+              <a href="{{ url_for('admin.assignment_detail', assignment_id=a.id) }}" class="btn btn-sm btn-outline-info">Inspect</a>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" class="text-center text-muted py-4">No assignments found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{{ render_pagination(pagination, 'admin.assignments', {'q': search, 'department_id': dept_id, 'status': status_filter}) }}
+{% endblock %}

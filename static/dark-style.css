@@ -1,0 +1,51 @@
+:root {
+  --ar-bg: #0b1220;
+  --ar-surface: #111a2e;
+  --ar-surface-alt: #16213a;
+  --ar-surface-hover: #1d2b4a;
+  --ar-input-bg: #0f172a;
+  --ar-border: #253352;
+  --ar-text: #f1f5f9;
+  --ar-text-muted: #94a3b8;
+  --ar-accent: #38bdf8;
+  --ar-accent-soft: rgba(56, 189, 248, 0.14);
+  --ar-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.25);
+  --ar-shadow-md: 0 10px 25px rgba(0, 0, 0, 0.35);
+  --ar-login-bg: radial-gradient(circle at 12% 18%, rgba(14, 165, 233, 0.22), transparent 42%),
+    radial-gradient(circle at 86% 14%, rgba(139, 92, 246, 0.2), transparent 40%),
+    radial-gradient(circle at 74% 86%, rgba(16, 185, 129, 0.18), transparent 42%),
+    #070d1a;
+  --ar-glass-surface: rgba(17, 26, 46, 0.86);
+  --ar-glass-border: rgba(148, 163, 184, 0.18);
+  --ar-grid-line: rgba(148, 163, 184, 0.06);
+  --ar-icon-cyan: #38bdf8;
+  --ar-icon-purple: #a78bfa;
+}
+
+.btn-info,
+.btn-accent {
+  background-color: #0284c7;
+  border-color: #0284c7;
+  color: #ffffff;
+}
+
+.btn-info:hover,
+.btn-accent:hover {
+  background-color: #0ea5e9;
+  border-color: #0ea5e9;
+  color: #ffffff;
+}
+
+.btn-outline-secondary {
+  color: #cbd5e1;
+  border-color: #334155;
+}
+
+.btn-outline-secondary:hover {
+  background-color: #1e293b;
+  color: #ffffff;
+}
+
+.text-info {
+  color: #38bdf8 !important;
+}

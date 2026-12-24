@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+{% block title %}HOD Management | Admin Portal{% endblock %}
+
+{% block page_header %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h2 class="h4 fw-bold mb-1">HOD Account Management</h2>
+    <p class="text-muted small mb-0">Provision HOD accounts, assign departments, activate/deactivate, and reset passwords.</p>
+  </div>
+  <a href="{{ url_for('admin.dashboard') }}" class="btn btn-sm btn-outline-secondary">
+    <i class="bi bi-arrow-left me-1"></i>Admin Dashboard
+  </a>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card p-4">
+      <h5 class="h6 fw-bold mb-3"><i class="bi bi-person-badge text-info me-2"></i>Create HOD Account</h5>
+      <form method="POST" action="{{ url_for('admin.hods') }}" novalidate>
+        {{ form.hidden_tag() }}
+        <div class="mb-2">
+          {{ form.name.label(class="form-label small fw-semibold") }}
+          {{ form.name(class="form-control form-control-sm" + (" is-invalid" if form.name.errors else "")) }}
+          {% for err in form.name.errors %}<div class="invalid-feedback">{{ err }}</div>{% endfor %}
+        </div>
+        <div class="mb-2">
+          {{ form.email.label(class="form-label small fw-semibold") }}
+          {{ form.email(class="form-control form-control-sm" + (" is-invalid" if form.email.errors else ""), type="email") }}
+          {% for err in form.email.errors %}<div class="invalid-feedback">{{ err }}</div>{% endfor %}
+        </div>
+        <div class="mb-2">
+          {{ form.department_id.label(class="form-label small fw-semibold") }}
+          {{ form.department_id(class="form-select form-select-sm" + (" is-invalid" if form.department_id.errors else "")) }}
+          {% for err in form.department_id.errors %}<div class="invalid-feedback">{{ err }}</div>{% endfor %}
+        </div>
+        <div class="mb-3">
+          {{ form.password.label(class="form-label small fw-semibold") }}
+          <div class="input-group input-group-sm">
+            {{ form.password(class="form-control" + (" is-invalid" if form.password.errors else ""), id="admin-hod-pw") }}
+            <button type="button" class="btn btn-outline-secondary" data-toggle-password="admin-hod-pw" aria-label="Toggle password"><i class="bi bi-eye"></i></button>
+            {% for err in form.password.errors %}<div class="invalid-feedback">{{ err }}</div>{% endfor %}
+          </div>
+          <div class="form-text">Min 8 chars with letter and number.</div>
+        </div>
+        {{ form.submit(class="btn btn-info btn-sm w-100 fw-semibold") }}
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card p-4">
+      <h5 class="h6 fw-bold mb-3"><i class="bi bi-people text-info me-2"></i>HOD Directory ({{ hods|length }})</h5>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th>HOD</th>
+              <th>Assigned Department</th>
+              <th>Status</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for h in hods %}
+              <tr>
+                <td>
+                  <div class="fw-semibold">{{ h.name }}</div>
+                  <div class="small text-muted">{{ h.email }}</div>
+                </td>
+                <td class="small">
+                  {% if h.department_obj %}
+                    <span class="badge bg-info-subtle text-info">{{ h.department_obj.name }} ({{ h.department_obj.code }})</span>
+                  {% else %}
+                    <span class="text-muted">{{ h.department or 'Unassigned' }}</span>
+                  {% endif %}
+                </td>
+                <td>
+                  <span class="badge {{ 'bg-success' if h.is_active else 'bg-danger' }}">
+                    {{ 'Active' if h.is_active else 'Inactive' }}
+                  </span>
+                </td>
+                <td class="text-end">
+                  <div class="d-flex justify-content-end gap-1 flex-wrap">
+                    <button type="button" class="btn btn-sm btn-outline-info" data-bs-toggle="modal" data-bs-target="#editHodModal{{ h.id }}">Edit</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#resetHodPwModal{{ h.id }}">Reset PW</button>
+                    <form method="POST" action="{{ url_for('admin.toggle_hod_active', hod_id=h.id) }}" class="d-inline" data-no-loading>
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                      <button type="submit"
+                              class="btn btn-sm {{ 'btn-outline-danger' if h.is_active else 'btn-outline-success' }}"
+                              data-confirm="{{ 'Deactivate HOD ' ~ h.name ~ '?' if h.is_active else 'Activate HOD ' ~ h.name ~ '?' }}"
+                              data-confirm-title="{{ 'Deactivate HOD' if h.is_active else 'Activate HOD' }}"
+                              data-confirm-variant="{{ 'danger' if h.is_active else 'success' }}"
+                              data-confirm-cta="{{ 'Deactivate' if h.is_active else 'Activate' }}">
+                        {{ 'Deactivate' if h.is_active else 'Activate' }}
+                      </button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+
+              <div class="modal fade" id="editHodModal{{ h.id }}" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered">
+                  <div class="modal-content">
+                    <form method="POST" action="{{ url_for('admin.edit_hod', hod_id=h.id) }}">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                      <div class="modal-header">
+                        <h5 class="modal-title">Edit HOD Account</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                      </div>
+                      <div class="modal-body">
+                        <div class="mb-3">
+                          <label class="form-label small fw-semibold">Full Name</label>
+                          <input type="text" name="name" class="form-control" value="{{ h.name }}" required />
+                        </div>
+                        <div class="mb-3">
+                          <label class="form-label small fw-semibold">Email</label>
+                          <input type="email" name="email" class="form-control" value="{{ h.email }}" required />
+                        </div>
+                        <div class="mb-0">
+                          <label class="form-label small fw-semibold">Assigned Department</label>
+                          <select name="department_id" class="form-select" required>
+                            {% for d in departments %}
+                              <option value="{{ d.id }}" {% if h.department_id == d.id %}selected{% endif %}>{{ d.name }} ({{ d.code }})</option>
+                            {% endfor %}
+                          </select>
+                        </div>
+                      </div>
+                      <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-info">Save HOD</button>
+                      </div>
+                    </form>
+                  </div>
+                </div>
+              </div>
+
+              <div class="modal fade" id="resetHodPwModal{{ h.id }}" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered">
+                  <div class="modal-content">
+                    <form method="POST" action="{{ url_for('admin.reset_hod_password', hod_id=h.id) }}">
+                      {{ reset_form.hidden_tag() }}
+                      <div class="modal-header">
+                        <h5 class="modal-title">Reset Password for {{ h.name }}</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                      </div>
+                      <div class="modal-body">
+                        <div class="mb-3">
+                          <label class="form-label small fw-semibold">New Password</label>
+                          <input type="password" name="new_password" class="form-control" required minlength="8" />
+                        </div>
+                        <div class="mb-0">
+                          <label class="form-label small fw-semibold">Confirm Password</label>
+                          <input type="password" name="confirm_password" class="form-control" required minlength="8" />
+                        </div>
+                      </div>
+                      <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-warning">Reset Password</button>
+                      </div>
+                    </form>
+                  </div>
+                </div>
+              </div>
+            {% else %}
+              <tr><td colspan="4" class="text-center text-muted py-4">No HOD accounts created yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

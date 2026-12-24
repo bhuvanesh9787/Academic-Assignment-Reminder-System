@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+{% block title %}{{ student.name }} | Student Details{% endblock %}
+
+{% block page_header %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h2 class="h4 fw-bold mb-1">Student Profile &amp; Academic Activity</h2>
+    <p class="text-muted small mb-0">Detailed assignment progress, submissions, and joining request history.</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{{ url_for('admin.students', **back_params) }}" class="btn btn-sm btn-outline-info">
+      <i class="bi bi-arrow-left me-1"></i>Back to Student Management
+    </a>
+    <a href="{{ url_for('admin.dashboard') }}" class="btn btn-sm btn-outline-secondary">
+      <i class="bi bi-speedometer2 me-1"></i>Admin Dashboard
+    </a>
+  </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="card ar-profile-banner p-4 mb-4 ar-fade-slide">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+    <div class="d-flex align-items-center gap-3">
+      <span class="ar-avatar-circle ar-avatar-circle--lg">{{ initials }}</span>
+      <div>
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+          <h3 class="h4 fw-bold mb-0">{{ student.name }}</h3>
+          <span class="badge {{ status_meta.badge_class }}">
+            <i class="bi {{ status_meta.icon }} me-1"></i>{{ status_meta.label }}
+          </span>
+        </div>
+        <div class="small text-muted mb-2">
+          <i class="bi bi-envelope me-1"></i>{{ student.email }}
+          {% if student.student_identifier %}
+            <span class="ms-3"><i class="bi bi-card-text me-1"></i>Reg: {{ student.student_identifier }}</span>
+          {% endif %}
+          {% if student.year_of_study %}
+            <span class="ms-3"><i class="bi bi-calendar2-range me-1"></i>Year {{ student.year_of_study }}</span>
+          {% endif %}
+        </div>
+        <div class="d-flex flex-wrap gap-2 small">
+          <span class="badge bg-primary-subtle text-primary border border-primary-subtle">
+            Department: {{ student.department_obj.name ~ ' (' ~ student.department_obj.code ~ ')' if student.department_obj else 'Not assigned' }}
+          </span>
+          <span class="badge bg-info-subtle text-info border border-info-subtle">
+            Section: {{ student.section_obj.name if student.section_obj else 'Not assigned' }}
+          </span>
+          <span class="badge bg-secondary-subtle text-secondary">
+            Registered: {{ student.created_at|local_dt }}
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4 ar-fade-slide">
+  <div class="col-6 col-md-4 col-xl">
+    <div class="ar-stat-card ar-stat-card--cyan h-100">
+      <div class="small text-muted">Total Assigned</div>
+      <div class="fs-2 fw-bold text-info mt-1">{{ stats.total_assigned }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl">
+    <div class="ar-stat-card ar-stat-card--emerald h-100">
+      <div class="small text-muted">Submitted</div>
+      <div class="fs-2 fw-bold text-success mt-1">{{ stats.submitted }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl">
+    <div class="ar-stat-card ar-stat-card--purple h-100">
+      <div class="small text-muted">Completed / Reviewed</div>
+      <div class="fs-2 fw-bold mt-1" style="color: #a855f7;">{{ stats.completed }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-6 col-xl">
+    <div class="ar-stat-card ar-stat-card--orange h-100">
+      <div class="small text-muted">Pending</div>
+      <div class="fs-2 fw-bold text-warning mt-1">{{ stats.pending }}</div>
+    </div>
+  </div>
+  <div class="col-12 col-md-6 col-xl">
+    <div class="ar-stat-card ar-stat-card--orange h-100">
+      <div class="small text-muted">Overdue</div>
+      <div class="fs-2 fw-bold text-danger mt-1">{{ stats.overdue }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="card p-4 mb-4 ar-fade-slide">
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <h5 class="h6 fw-bold mb-0"><i class="bi bi-graph-up-arrow text-info me-2"></i>Submission Progress</h5>
+    <span class="small fw-semibold">{{ stats.submitted }} / {{ stats.total_assigned }} ({{ stats.progress_pct }}%)</span>
+  </div>
+  <div class="progress" style="height: 10px;">
+    <div class="progress-bar ar-grad-student" role="progressbar" style="width: {{ stats.progress_pct }}%;" aria-valuenow="{{ stats.progress_pct }}" aria-valuemin="0" aria-valuemax="100"></div>
+  </div>
+</div>
+
+<div class="card p-4 mb-4 ar-fade-slide">
+  <h5 class="h6 fw-bold mb-3"><i class="bi bi-journals text-info me-2"></i>Assigned Coursework &amp; Submissions ({{ assignment_rows|length }})</h5>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Assignment</th>
+          <th>Assigned Date</th>
+          <th>Deadline</th>
+          <th>Status</th>
+          <th>Submitted At</th>
+          <th>Feedback</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in assignment_rows %}
+          {% set a = row.assignment %}
+          {% set sub = row.submission %}
+          {% set info = row.status_info %}
+          <tr>
+            <td>
+              <a href="{{ url_for('admin.assignment_detail', assignment_id=a.id) }}" class="fw-semibold text-decoration-none">
+                {{ a.title }}
+              </a>
+              <div class="small text-muted">{{ a.subject or 'General' }} • {{ a.creator.name if a.creator else 'Staff' }}</div>
+            </td>
+            <td class="small text-muted">{{ row.link.assigned_at|local_dt }}</td>
+            <td class="small">{{ a.deadline|local_dt }}</td>
+            <td>
+              <span class="badge {{ info.badge_class }}">
+                <i class="bi {{ info.badge_icon }} me-1"></i>{{ info.label }}
+              </span>
+            </td>
+            <td class="small text-muted">{{ sub.submitted_at|local_dt if sub and sub.submitted_at else '—' }}</td>
+            <td class="small">{{ sub.feedback if sub and sub.feedback else '—' }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" class="text-center text-muted py-4">No assignments have been assigned to this student yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card p-4 ar-fade-slide">
+  <h5 class="h6 fw-bold mb-3"><i class="bi bi-clock-history text-info me-2"></i>Joining Request History ({{ join_requests_history|length }})</h5>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Requested Date</th>
+          <th>Department</th>
+          <th>Section</th>
+          <th>Register No</th>
+          <th>Status</th>
+          <th>Reviewed By / Reason</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for req in join_requests_history %}
+          <tr>
+            <td class="small text-muted">{{ req.created_at|local_dt }}</td>
+            <td class="small">{{ req.department.name if req.department else '' }} ({{ req.department.code if req.department else '' }})</td>
+            <td class="small">{{ req.section.name if req.section else '' }}</td>
+            <td class="small">{{ req.register_number }}</td>
+            <td>
+              <span class="badge {{ 'bg-warning text-dark' if req.status == 'pending' else ('bg-success' if req.status == 'approved' else 'bg-danger') }}">
+                {{ req.status|title }}
+              </span>
+            </td>
+            <td class="small text-muted">
+              {% if req.reviewer %}{{ req.reviewer.name }}{% endif %}
+              {% if req.rejection_reason %} — {{ req.rejection_reason }}{% endif %}
+              {% if not req.reviewer and not req.rejection_reason %}—{% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" class="text-center text-muted py-3">No joining requests recorded for this student.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

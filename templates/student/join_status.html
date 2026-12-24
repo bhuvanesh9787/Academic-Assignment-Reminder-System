@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% block title %}Joining Request Status | Academic Reminder{% endblock %}
+
+{% block page_header %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h2 class="h4 fw-bold mb-1">Student Joining Request Status</h2>
+    <p class="text-muted small mb-0">Track staff approval for your department and section enrollment.</p>
+  </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card p-4 mb-4">
+      {% if latest_request %}
+        <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+          <div>
+            <h5 class="fw-bold mb-1">Current Request</h5>
+            <div class="small text-muted">Submitted {{ latest_request.created_at|local_dt }}</div>
+          </div>
+          <span class="badge fs-6 {{ 'bg-warning text-dark' if latest_request.status == 'pending' else ('bg-success' if latest_request.status == 'approved' else 'bg-danger') }}">
+            {{ latest_request.status|title }}
+          </span>
+        </div>
+
+        {% if latest_request.status == 'pending' %}
+          <div class="alert alert-warning d-flex align-items-center gap-2">
+            <i class="bi bi-hourglass-split fs-5"></i>
+            <div>
+              <strong>Pending Approval:</strong> Your request to join the department and section is waiting for staff approval.
+            </div>
+          </div>
+        {% elif latest_request.status == 'rejected' %}
+          <div class="alert alert-danger">
+            <div class="fw-semibold mb-1"><i class="bi bi-x-octagon me-1"></i>Your joining request was rejected.</div>
+            {% if latest_request.rejection_reason %}
+              <div class="small"><strong>Reason:</strong> {{ latest_request.rejection_reason }}</div>
+            {% endif %}
+            {% if latest_request.reviewer %}
+              <div class="small text-muted mt-1">Reviewed by {{ latest_request.reviewer.name }} on {{ latest_request.reviewed_at|local_dt }}</div>
+            {% endif %}
+          </div>
+        {% else %}
+          <div class="alert alert-success">
+            <i class="bi bi-check-circle me-1"></i>Your joining request has been approved!
+            <a href="{{ url_for('student.dashboard') }}" class="alert-link ms-1">Go to Student Dashboard</a>
+          </div>
+        {% endif %}
+
+        <div class="row g-3 small mt-1">
+          <div class="col-sm-6">
+            <div class="text-muted">Register Number</div>
+            <div class="fw-semibold">{{ latest_request.register_number }}</div>
+          </div>
+          <div class="col-sm-6">
+            <div class="text-muted">Year of Study</div>
+            <div class="fw-semibold">Year {{ latest_request.year_of_study }}</div>
+          </div>
+          <div class="col-sm-6">
+            <div class="text-muted">Department</div>
+            <div class="fw-semibold">{{ latest_request.department.name if latest_request.department else '' }} ({{ latest_request.department.code if latest_request.department else '' }})</div>
+          </div>
+          <div class="col-sm-6">
+            <div class="text-muted">Section</div>
+            <div class="fw-semibold">{{ latest_request.section.name if latest_request.section else '' }}</div>
+          </div>
+        </div>
+      {% else %}
+        <div class="alert alert-info mb-0">
+          Your request to join the department and section is waiting for staff approval.
+        </div>
+      {% endif %}
+    </div>
+
+    {% if requests_history|length > 1 %}
+      <div class="card p-4">
+        <h6 class="fw-bold mb-3">Request History</h6>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-0">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Department / Section</th>
+                <th>Status</th>
+                <th>Reason</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for r in requests_history %}
+                <tr>
+                  <td class="small">{{ r.created_at|local_dt }}</td>
+                  <td class="small">{{ r.department.code if r.department else '' }} — {{ r.section.name if r.section else '' }}</td>
+                  <td>
+                    <span class="badge {{ 'bg-warning text-dark' if r.status == 'pending' else ('bg-success' if r.status == 'approved' else 'bg-danger') }}">
+                      {{ r.status|title }}
+                    </span>
+                  </td>
+                  <td class="small text-muted">{{ r.rejection_reason or '—' }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="col-lg-5">
+    {% if not latest_request or latest_request.status == 'rejected' %}
+      <div class="card p-4">
+        <h5 class="h6 fw-bold mb-3"><i class="bi bi-arrow-repeat text-info me-2"></i>Submit New Joining Request</h5>
+        <form method="POST" action="{{ url_for('student.resubmit_join_request') }}" novalidate>
+          {{ resubmit_form.hidden_tag() }}
+          <div class="mb-3">
+            {{ resubmit_form.register_number.label(class="form-label small fw-semibold") }}
+            {{ resubmit_form.register_number(class="form-control form-control-sm") }}
+          </div>
+          <div class="mb-3">
+            {{ resubmit_form.department_id.label(class="form-label small fw-semibold") }}
+            {{ resubmit_form.department_id(class="form-select form-select-sm", id="resubmitDeptSelect") }}
+          </div>
+          <div class="mb-3">
+            {{ resubmit_form.section_id.label(class="form-label small fw-semibold") }}
+            <select id="resubmitSectionSelect" name="section_id" class="form-select form-select-sm" required>
+              {% for sec in sections %}
+                <option value="{{ sec.id }}" data-dept-id="{{ sec.department_id }}">{{ sec.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            {{ resubmit_form.year_of_study.label(class="form-label small fw-semibold") }}
+            {{ resubmit_form.year_of_study(class="form-select form-select-sm") }}
+          </div>
+          {{ resubmit_form.submit(class="btn btn-info btn-sm w-100 fw-semibold") }}
+        </form>
+      </div>
+    {% else %}
+      <div class="card p-4">
+        <h5 class="h6 fw-bold mb-2"><i class="bi bi-info-circle text-info me-2"></i>What happens next?</h5>
+        <p class="small text-muted mb-0">
+          An authorized staff member assigned to your selected department and section will review your register number and enrollment details.
+          Once approved, you will receive an email notification and full access to your Student Dashboard.
+        </p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (() => {
+    const deptSelect = document.getElementById("resubmitDeptSelect");
+    const secSelect = document.getElementById("resubmitSectionSelect");
+    if (!deptSelect || !secSelect) return;
+
+    const allOptions = Array.from(secSelect.querySelectorAll("option")).map((opt) => ({
+      value: opt.value,
+      text: opt.textContent,
+      deptId: opt.getAttribute("data-dept-id"),
+    }));
+
+    function filterSections() {
+      const deptId = deptSelect.value;
+      secSelect.innerHTML = "";
+      const matching = allOptions.filter((o) => o.deptId === deptId);
+      matching.forEach((o) => {
+        const opt = document.createElement("option");
+        opt.value = o.value;
+        opt.textContent = o.text;
+        secSelect.appendChild(opt);
+      });
+    }
+
+    deptSelect.addEventListener("change", filterSections);
+    filterSections();
+  })();
+</script>
+{% endblock %}

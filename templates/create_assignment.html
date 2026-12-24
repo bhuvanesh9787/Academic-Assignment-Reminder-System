@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if editing else 'Create' }} Assignment | Academic Reminder{% endblock %}
+
+{% block page_header %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h2 class="h4 fw-bold mb-1">{{ 'Edit Assignment' if editing else 'Create New Assignment' }}</h2>
+    <p class="text-muted small mb-0">Deadlines are interpreted in {{ app_timezone }} and stored safely in UTC.</p>
+  </div>
+  <a href="{{ url_for('staff.dashboard') }}" class="btn btn-outline-secondary btn-sm">
+    <i class="bi bi-arrow-left me-1"></i>Back to Dashboard
+  </a>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-8">
+    <form method="POST"
+          action="{{ url_for('staff.edit_assignment', assignment_id=assignment.id) if editing else url_for('staff.create_assignment') }}"
+          class="card p-4"
+          novalidate>
+      {{ form.hidden_tag() }}
+      <div class="mb-3">
+        {{ form.title.label(class="form-label fw-semibold") }}
+        {{ form.title(class="form-control" + (" is-invalid" if form.title.errors else ""), id="title", placeholder="e.g. Lab 3: Binary Search Trees") }}
+        {% for err in form.title.errors %}
+          <div class="invalid-feedback">{{ err }}</div>
+        {% endfor %}
+      </div>
+
+      <div class="row g-3 mb-3">
+        <div class="col-md-4">
+          {{ form.subject.label(class="form-label fw-semibold") }}
+          {{ form.subject(class="form-control" + (" is-invalid" if form.subject.errors else ""), id="subject", placeholder="e.g. CS204 Data Structures") }}
+        </div>
+        <div class="col-md-4">
+          {{ form.section_id.label(class="form-label fw-semibold") }}
+          {{ form.section_id(class="form-select", id="assignmentSectionSelect") }}
+        </div>
+        <div class="col-md-4">
+          {{ form.priority.label(class="form-label fw-semibold") }}
+          {{ form.priority(class="form-select", id="priority") }}
+        </div>
+      </div>
+
+      <div class="mb-3">
+        {{ form.description.label(class="form-label fw-semibold") }}
+        {{ form.description(class="form-control" + (" is-invalid" if form.description.errors else ""), rows=5, maxlength=5000, **{"data-char-count": "descCharCount"}) }}
+        <div class="d-flex justify-content-between mt-1 small text-muted">
+          <span>Provide clear requirements and submission instructions.</span>
+          <span id="descCharCount">0 / 5000</span>
+        </div>
+        {% for err in form.description.errors %}
+          <div class="invalid-feedback d-block">{{ err }}</div>
+        {% endfor %}
+      </div>
+
+      <div class="mb-4">
+        {{ form.deadline.label(class="form-label fw-semibold") }}
+        {{ form.deadline(class="form-control" + (" is-invalid" if form.deadline.errors else ""), id="deadline", type="datetime-local") }}
+        <div class="form-text">Timezone: {{ app_timezone }}. Reminders are scheduled automatically before this deadline.</div>
+        {% for err in form.deadline.errors %}
+          <div class="invalid-feedback">{{ err }}</div>
+        {% endfor %}
+      </div>
+
+      <div class="mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+          <label class="form-label fw-semibold mb-0">Assign To Active Students</label>
+          <div class="d-flex align-items-center gap-2">
+            <span id="selectedStudentsCount" class="badge bg-info">0 selected</span>
+            <button type="button" id="studentSelectAll" class="btn btn-sm btn-outline-secondary">Select All</button>
+            <button type="button" id="studentClearAll" class="btn btn-sm btn-outline-secondary">Clear</button>
+          </div>
+        </div>
+
+        <input id="studentPickerSearch" type="text" class="form-control form-control-sm mb-2" placeholder="Filter students by name, email, or department..." aria-label="Filter students">
+
+        <div id="studentPicker" class="ar-student-picker">
+          {% set selected_ids = form.recipient_ids.data or [] %}
+          {% set locked_ids = locked_student_ids or [] %}
+          {% for s in students %}
+            {% set is_checked = s.id in selected_ids %}
+            {% set is_locked = s.id in locked_ids %}
+            <label class="ar-student-option"
+                   data-student-item="{{ (s.name ~ ' ' ~ s.email ~ ' ' ~ (s.department or '') ~ ' ' ~ (s.section_obj.name if s.section_obj else ''))|lower }}"
+                   data-section-id="{{ s.section_id or 0 }}">
+              <input type="checkbox"
+                     class="form-check-input mt-0"
+                     name="recipient_ids"
+                     value="{{ s.id }}"
+                     {% if is_checked %}checked{% endif %}
+                     {% if is_locked %}data-locked="1" onclick="return false;"{% endif %}>
+              <div class="flex-grow-1 min-w-0">
+                <div class="fw-medium small">{{ s.name }}</div>
+                <div class="text-muted" style="font-size: 0.78rem;">
+                  {{ s.email }}{% if s.department %} • {{ s.department }}{% endif %}
+                </div>
+              </div>
+              {% if is_locked %}
+                <span class="badge bg-secondary-subtle text-secondary">Submitted</span>
+              {% endif %}
+            </label>
+          {% else %}
+            <div class="p-3 text-center text-muted small">No active student accounts available.</div>
+          {% endfor %}
+        </div>
+        {% for err in form.recipient_ids.errors %}
+          <div class="text-danger small mt-1">{{ err }}</div>
+        {% endfor %}
+      </div>
+
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-info fw-semibold" data-loading-text="Saving..." {% if not students %}disabled{% endif %}>
+          <i class="bi bi-check2-circle me-1"></i>{{ 'Save Changes' if editing else 'Create & Notify Students' }}
+        </button>
+        <a href="{{ url_for('staff.dashboard') }}" class="btn btn-outline-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+
+  <div class="col-lg-4">
+    <div id="assignmentPreviewCard" class="card p-4 position-sticky" style="top: 82px;">
+      <div class="small text-uppercase text-muted fw-semibold mb-2">Live Card Preview</div>
+      <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+        <h5 id="previewTitle" class="h6 fw-bold mb-0">Untitled Assignment</h5>
+        <span id="previewPriority" class="badge bg-secondary">MEDIUM</span>
+      </div>
+      <div id="previewSubject" class="small text-muted mb-3">General</div>
+      <div class="border-top pt-3 small">
+        <div class="mb-2"><strong>Interpreted Deadline:</strong><br><span id="previewDeadline" class="text-info">Not set</span></div>
+        <div><strong>Recipients:</strong> <span id="previewRecipients">0 student(s)</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

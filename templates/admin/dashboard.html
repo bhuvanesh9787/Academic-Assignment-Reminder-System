@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard | Academic Reminder{% endblock %}
+
+{% block page_header %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h2 class="h4 fw-bold mb-1">Admin Governance Dashboard</h2>
+    <p class="text-muted small mb-0">College-wide departments, sections, HODs, staff allocations, student statistics, and audit activity.</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{{ url_for('admin.departments') }}" class="btn btn-sm btn-info"><i class="bi bi-building me-1"></i>Departments</a>
+    <a href="{{ url_for('admin.sections') }}" class="btn btn-sm btn-outline-info"><i class="bi bi-diagram-3 me-1"></i>Sections</a>
+    <a href="{{ url_for('admin.hods') }}" class="btn btn-sm btn-outline-info"><i class="bi bi-person-badge me-1"></i>HODs</a>
+    <a href="{{ url_for('admin.staff_list') }}" class="btn btn-sm btn-outline-info"><i class="bi bi-people me-1"></i>Staff</a>
+    <form method="POST" action="{{ url_for('admin.test_email') }}" class="d-inline">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <button type="submit" class="btn btn-sm btn-outline-secondary" data-loading-text="Sending...">
+        <i class="bi bi-envelope-check me-1"></i>Test Mail
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-4 col-xl-2">
+    <a href="{{ url_for('admin.departments') }}" class="card ar-kpi-card p-3 h-100">
+      <div class="small text-muted">Departments</div>
+      <div class="fs-3 fw-bold text-info">{{ kpis.departments }}</div>
+      <div class="text-muted" style="font-size: 0.74rem;">{{ kpis.active_departments }} active</div>
+    </a>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <a href="{{ url_for('admin.sections') }}" class="card ar-kpi-card p-3 h-100">
+      <div class="small text-muted">Sections</div>
+      <div class="fs-3 fw-bold text-primary">{{ kpis.sections }}</div>
+      <div class="text-muted" style="font-size: 0.74rem;">{{ kpis.active_sections }} active</div>
+    </a>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <a href="{{ url_for('admin.hods') }}" class="card ar-kpi-card p-3 h-100">
+      <div class="small text-muted">Total HODs</div>
+      <div class="fs-3 fw-bold">{{ kpis.hods }}</div>
+    </a>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <a href="{{ url_for('admin.staff_list') }}" class="card ar-kpi-card p-3 h-100">
+      <div class="small text-muted">Total Staff</div>
+      <div class="fs-3 fw-bold text-success">{{ kpis.staff }}</div>
+    </a>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <a href="{{ url_for('admin.students') }}"
+       class="card ar-kpi-card ar-kpi-students p-3 h-100"
+       aria-label="Total Students: {{ kpis.students }}. View Students">
+      <div class="d-flex justify-content-between align-items-start">
+        <div class="small text-muted">Total Students</div>
+        <i class="bi bi-mortarboard-fill text-info"></i>
+      </div>
+      <div class="fs-3 fw-bold text-info">{{ kpis.students }}</div>
+      <div class="d-flex justify-content-between align-items-center mt-1" style="font-size: 0.74rem;">
+        <span class="text-muted">{{ kpis.pending_join_requests }} pending</span>
+        <span class="text-info fw-semibold">View Students <i class="bi bi-arrow-right"></i></span>
+      </div>
+    </a>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <a href="{{ url_for('admin.assignments') }}" class="card ar-kpi-card p-3 h-100">
+      <div class="small text-muted">Assignments</div>
+      <div class="fs-3 fw-bold">{{ kpis.assignments }}</div>
+    </a>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <a href="{{ url_for('admin.assignments', status='submitted') }}" class="card ar-kpi-card p-3 h-100">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <div class="small text-muted">Submitted Assignments</div>
+          <div class="fs-3 fw-bold text-success">{{ kpis.submitted }}</div>
+        </div>
+        <span class="ar-kpi-icon bg-success-subtle text-success"><i class="bi bi-check2-circle"></i></span>
+      </div>
+    </a>
+  </div>
+  <div class="col-md-4">
+    <a href="{{ url_for('admin.assignments', status='pending') }}" class="card ar-kpi-card p-3 h-100">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <div class="small text-muted">Pending Assignments</div>
+          <div class="fs-3 fw-bold text-warning">{{ kpis.pending }}</div>
+        </div>
+        <span class="ar-kpi-icon bg-warning-subtle text-warning"><i class="bi bi-hourglass-split"></i></span>
+      </div>
+    </a>
+  </div>
+  <div class="col-md-4">
+    <a href="{{ url_for('admin.assignments', status='overdue') }}" class="card ar-kpi-card p-3 h-100">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <div class="small text-muted">Overdue Assignments</div>
+          <div class="fs-3 fw-bold text-danger">{{ kpis.overdue }}</div>
+        </div>
+        <span class="ar-kpi-icon bg-danger-subtle text-danger"><i class="bi bi-exclamation-octagon"></i></span>
+      </div>
+    </a>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-8">
+    <div class="card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="h6 fw-bold mb-0"><i class="bi bi-building text-info me-2"></i>Department-Wise Overview</h5>
+        <a href="{{ url_for('admin.departments') }}" class="small text-decoration-none">Manage Departments</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover table-sm align-middle mb-0" data-sortable-table>
+          <thead>
+            <tr>
+              <th data-sort-col="0">Department</th>
+              <th>HOD</th>
+              <th>Sections</th>
+              <th>Staff</th>
+              <th>Students</th>
+              <th>Assignments</th>
+              <th>Sub / Pend / Over</th>
+              <th class="text-end">Manage</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in dept_overviews %}
+              {% set d = row.department %}
+              <tr>
+                <td>
+                  <div class="fw-semibold small">{{ d.name }} <span class="badge bg-secondary-subtle text-secondary">{{ d.code }}</span></div>
+                  <span class="badge {{ 'bg-success' if d.is_active else 'bg-danger' }}" style="font-size: 0.68rem;">
+                    {{ 'Active' if d.is_active else 'Inactive' }}
+                  </span>
+                </td>
+                <td class="small">
+                  {% if row.hods %}
+                    {% for h in row.hods %}
+                      <div>{{ h.name }}</div>
+                    {% endfor %}
+                  {% else %}
+                    <span class="text-muted">Unassigned</span>
+                  {% endif %}
+                </td>
+                <td class="small">{{ row.sections_count }}</td>
+                <td class="small">{{ row.staff_count }}</td>
+                <td class="small">{{ row.student_count }}</td>
+                <td class="small">{{ row.assignments_count }}</td>
+                <td class="small">
+                  <span class="text-success fw-semibold">{{ row.submitted_count }}</span> /
+                  <span class="text-warning fw-semibold">{{ row.pending_count }}</span> /
+                  <span class="text-danger fw-semibold">{{ row.overdue_count }}</span>
+                </td>
+                <td class="text-end">
+                  <a href="{{ url_for('admin.sections', department_id=d.id) }}" class="btn btn-sm btn-outline-info">Sections</a>
+                </td>
+              </tr>
+            {% else %}
+              <tr><td colspan="8" class="text-center text-muted py-4">No departments added yet. Create your first department to begin.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card p-4 h-100">
+      <h5 class="h6 fw-bold mb-3"><i class="bi bi-shield-check text-info me-2"></i>Recent Admin Audit Log</h5>
+      <ul class="list-group list-group-flush">
+        {% for log in audit_logs %}
+          <li class="list-group-item px-0 py-2">
+            <div class="small fw-semibold">{{ log.action }}</div>
+            <div class="small text-muted">{{ log.details }}</div>
+            <div class="text-muted" style="font-size: 0.72rem;">
+              {{ log.actor.name if log.actor else 'System' }} • {{ log.created_at|local_dt }}
+            </div>
+          </li>
+        {% else %}
+          <li class="list-group-item px-0 text-muted small">No administrative actions logged yet.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

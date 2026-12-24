@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Login | Academic Reminder{% endblock %}
+
+{% block content %}
+<div class="ar-login-stage ar-login-stage--centered">
+  <div class="ar-login-grid-bg" aria-hidden="true"></div>
+  <div class="ar-login-orb ar-login-orb--cyan" aria-hidden="true"></div>
+  <div class="ar-login-orb ar-login-orb--purple" aria-hidden="true"></div>
+  <div class="ar-login-orb ar-login-orb--emerald" aria-hidden="true"></div>
+
+  <div class="ar-login-panel ar-unified-login-card ar-fade-slide">
+    <div class="text-center mb-4">
+      <div class="d-inline-flex align-items-center gap-2 mb-3">
+        <span class="ar-brand-icon ar-grad-student" style="width: 42px; height: 42px; border-radius: 12px; font-size: 1.2rem;">
+          <i class="bi bi-journal-check"></i>
+        </span>
+        <span class="fw-bold fs-5">Academic Reminder</span>
+      </div>
+      <h1 class="h4 fw-bold mb-1">Welcome Back</h1>
+      <p class="text-muted small mb-0">Sign in with your email, password, and role</p>
+    </div>
+
+    <form action="{{ url_for('auth.login') }}" method="POST" novalidate>
+      {{ form.csrf_token }}
+
+      <div class="mb-3">
+        <label class="form-label fw-semibold small d-block mb-2">Login As</label>
+        <div class="ar-role-switcher" role="radiogroup" aria-label="Select login role">
+          <input type="radio"
+                 class="btn-check"
+                 name="selected_role"
+                 id="roleOptionStudent"
+                 value="student"
+                 {% if selected_role != 'staff_hod' %}checked{% endif %} />
+          <label class="ar-role-pill ar-role-pill--student" for="roleOptionStudent">
+            <span class="ar-role-pill-icon ar-grad-student">
+              <i class="bi bi-mortarboard-fill"></i>
+            </span>
+            <span class="fw-semibold small">Student</span>
+          </label>
+
+          <input type="radio"
+                 class="btn-check"
+                 name="selected_role"
+                 id="roleOptionStaffHod"
+                 value="staff_hod"
+                 {% if selected_role == 'staff_hod' %}checked{% endif %} />
+          <label class="ar-role-pill ar-role-pill--staffhod" for="roleOptionStaffHod">
+            <span class="ar-role-pill-icon ar-grad-staff">
+              <i class="bi bi-person-workspace"></i>
+            </span>
+            <span class="fw-semibold small">Staff / HOD</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="mb-3">
+        {{ form.email.label(class="form-label fw-semibold small") }}
+        <div class="input-group ar-input-icon-group">
+          <span class="input-group-text ar-input-icon--cyan"><i class="bi bi-envelope-fill"></i></span>
+          {{ form.email(class="form-control" + (" is-invalid" if form.email.errors else ""), id="loginEmail", placeholder="you@university.edu", autocomplete="email") }}
+          {% for err in form.email.errors %}
+            <div class="invalid-feedback">{{ err }}</div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="mb-4">
+        {{ form.password.label(class="form-label fw-semibold small") }}
+        <div class="input-group ar-input-icon-group">
+          <span class="input-group-text ar-input-icon--purple"><i class="bi bi-shield-lock-fill"></i></span>
+          {{ form.password(class="form-control" + (" is-invalid" if form.password.errors else ""), id="login-password", autocomplete="current-password", placeholder="Enter your password") }}
+          <button type="button" class="btn btn-outline-secondary" data-toggle-password="login-password" aria-label="Toggle password visibility">
+            <i class="bi bi-eye"></i>
+          </button>
+          {% for err in form.password.errors %}
+            <div class="invalid-feedback">{{ err }}</div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <button type="submit"
+              id="loginSubmitBtn"
+              class="btn w-100 fw-semibold py-2 mb-3 ar-login-submit-btn {{ 'ar-grad-staff' if selected_role == 'staff_hod' else 'ar-grad-student' }}"
+              data-loading-text="Signing in...">
+        <i class="bi bi-box-arrow-in-right me-1"></i>Sign In
+      </button>
+
+      <div class="text-center pt-3 border-top">
+        <small class="text-muted">New student? <a href="{{ url_for('auth.register') }}" class="text-info fw-semibold text-decoration-none">Create a student account</a></small>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

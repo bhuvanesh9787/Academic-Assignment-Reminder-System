@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block title %}{{ assignment.title }} | Staff Review{% endblock %}
+
+{% block content %}
+<div class="container-fluid" style="max-width: 1100px;">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <a href="{{ url_for('staff.dashboard') }}" class="btn btn-sm btn-outline-secondary">
+      <i class="bi bi-arrow-left"></i> Back to Dashboard
+    </a>
+    <div class="d-flex gap-2">
+      <a href="{{ url_for('staff.edit_assignment', assignment_id=assignment.id) }}" class="btn btn-sm btn-outline-info">
+        <i class="bi bi-pencil"></i> Edit
+      </a>
+      <form method="POST" action="{{ url_for('staff.toggle_archive', assignment_id=assignment.id) }}" class="d-inline" data-no-loading>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <button type="submit"
+                class="btn btn-sm btn-outline-warning"
+                data-confirm="{{ 'Restore this assignment?' if assignment.is_archived else 'Archive this assignment?' }}"
+                data-confirm-title="{{ 'Restore Assignment' if assignment.is_archived else 'Archive Assignment' }}"
+                data-confirm-variant="warning"
+                data-confirm-cta="{{ 'Restore' if assignment.is_archived else 'Archive' }}">
+          {{ 'Restore' if assignment.is_archived else 'Archive' }}
+        </button>
+      </form>
+      <form method="POST" action="{{ url_for('staff.delete_assignment', assignment_id=assignment.id) }}" class="d-inline" data-no-loading>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <button type="submit"
+                class="btn btn-sm btn-outline-danger"
+                data-confirm="Permanently delete this assignment? This cannot be undone."
+                data-confirm-title="Delete Assignment"
+                data-confirm-variant="danger"
+                data-confirm-cta="Delete">Delete</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="card p-4 mb-4">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+      <div>
+        <h3 class="mb-1">{{ assignment.title }}</h3>
+        <div class="small text-muted">
+          {% if assignment.subject %}<span class="me-3">{{ assignment.subject }}</span>{% endif %}
+          <span>Deadline ({{ app_timezone }}): {{ assignment.deadline|local_dt }}</span>
+        </div>
+      </div>
+      <span class="badge bg-secondary text-uppercase">{{ assignment.priority }}</span>
+    </div>
+    <p class="mb-2" style="white-space: pre-line;">{{ assignment.description }}</p>
+    <div class="timer countdown" data-deadline="{{ assignment.deadline|utc_iso }}"></div>
+  </div>
+
+  <div class="card p-4">
+    <h5 class="mb-3"><i class="bi bi-people"></i> Assigned Students & Submissions ({{ recipient_rows|length }})</h5>
+    <div class="table-responsive">
+      <table class="table align-middle">
+        <thead>
+          <tr>
+            <th>Student</th>
+            <th>Status</th>
+            <th>Submitted At</th>
+            <th>Submission & Review</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in recipient_rows %}
+            <tr>
+              <td>
+                <div class="fw-semibold">{{ row.student.name }}</div>
+                <div class="small text-muted">{{ row.student.email }}</div>
+              </td>
+              <td>
+                <span class="badge {{ row.status_info.badge_class }}">
+                  <i class="bi {{ row.status_info.badge_icon }} me-1"></i>{{ row.status_info.label }}
+                </span>
+              </td>
+              <td class="small">
+                {{ row.submission.submitted_at|local_dt if row.submission and row.submission.submitted_at else '—' }}
+              </td>
+              <td>
+                {% if row.submission and row.submission.submission_text %}
+                  <p class="small mb-2" style="white-space: pre-line;">{{ row.submission.submission_text }}</p>
+                {% else %}
+                  <p class="small text-muted mb-2">No submission note yet.</p>
+                {% endif %}
+                {% if row.submission and row.submission.pdf_path %}
+                  <div class="mb-2">
+                    <a href="{{ url_for('staff.download_submission_pdf', assignment_id=assignment.id, student_id=row.student.id) }}" target="_blank" class="btn btn-sm btn-outline-info">
+                      <i class="bi bi-file-earmark-pdf me-1"></i>View PDF ({{ row.submission.pdf_filename or 'submission.pdf' }})
+                    </a>
+                  </div>
+                {% endif %}
+                <form method="POST" action="{{ url_for('staff.review_submission', assignment_id=assignment.id, student_id=row.student.id) }}" class="row g-2 align-items-center">
+                  {{ row.review_form.hidden_tag() }}
+                  <div class="col-md-4">
+                    {{ row.review_form.status(class="form-select form-select-sm") }}
+                  </div>
+                  <div class="col-md-6">
+                    {{ row.review_form.feedback(class="form-control form-control-sm", rows=1, placeholder="Add feedback...") }}
+                  </div>
+                  <div class="col-md-2">
+                    <button type="submit" class="btn btn-sm btn-info w-100">Save</button>
+                  </div>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card p-4 mt-4">
+    <h5 class="h6 fw-bold mb-3"><i class="bi bi-envelope-check text-info me-2"></i>Reminder Delivery Log</h5>
+    {% if reminder_logs %}
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Student</th>
+              <th>Type</th>
+              <th>Scheduled ({{ app_timezone }})</th>
+              <th>Status</th>
+              <th>Note</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for log in reminder_logs %}
+              <tr>
+                <td class="small">{{ log.student.name if log.student else 'Student' }}</td>
+                <td class="small text-uppercase">{{ log.reminder_type.replace('_', ' ') }}</td>
+                <td class="small">{{ log.scheduled_at|local_dt }}</td>
+                <td>
+                  <span class="badge {{ 'bg-success' if log.status == 'sent' else ('bg-warning text-dark' if log.status == 'pending' else 'bg-danger') }}">
+                    {{ log.status|title }}
+                  </span>
+                </td>
+                <td class="small text-muted">{{ log.error_message or (log.sent_at|local_dt if log.sent_at else '—') }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="small text-muted mb-0">No reminder records created for this assignment yet.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
